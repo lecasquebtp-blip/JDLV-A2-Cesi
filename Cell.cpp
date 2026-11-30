@@ -1,0 +1,30 @@
+#include "Cell.h"
+#include "AliveState.h"
+#include "DeadState.h"
+
+Cell::Cell() : state(new DeadState())
+{
+}
+
+Cell::Cell(bool alive)
+{
+    if (alive)
+        state.reset(new AliveState());
+    else
+        state.reset(new DeadState());
+}
+
+bool Cell::isAlive() const
+{
+    return state->isAlive();
+}
+
+const CellState &Cell::getState() const
+{
+    return *state;
+}
+
+void Cell::setState(std::unique_ptr<CellState> newState)
+{
+    state = std::move(newState);
+}
