@@ -38,7 +38,9 @@ Quelques exemples :
 ./main exemples/obstacles.txt graphique 50 200 # avec des obstacles
 ```
 
-Dans la fenêtre : **Fleche du haut** pour aller plus vite, **Fleche du bas** pour ralentir, **Échap** pour quitter. À la fin, la dernière grille reste affichée jusqu'à ce qu'on ferme la fenêtre.
+Dans la fenêtre : **Fleche du haut** pour aller plus vite, **Fleche du bas** pour ralentir, **Échap** pour quitter. Les touches **1 à 5** choisissent un motif (planeur, clignotant, bloc, crapaud, canon) et un **clic gauche** le pose sur la grille, à l'endroit cliqué. À la fin, la dernière grille reste affichée jusqu'à ce qu'on ferme la fenêtre.
+
+Pour pouvoir poser des motifs longtemps, il vaut mieux mettre un grand nombre de tours (par exemple `./main exemples/clignotant.txt graphique 100000 100`). En mode fenêtre, la simulation ne s'arrête pas quand la grille est stable, pour qu'on puisse encore ajouter des motifs.
 
 À chaque tour, la grille est aussi enregistrée dans un dossier `<nom du fichier>_out/` (par exemple `planeur_out/iteration_0.txt`), au même format que le fichier de départ.
 
@@ -63,7 +65,7 @@ Nous avons suivis les bonus suivants :
 
 - **`--torique`** : les bords de la grille se rejoignent
 - **`--threads <n>`** : le calcul de chaque tour est réparti sur `n` threads
-- **`--motif <nom> <lignes> <colonnes>`** : `planeur`, `clignotant`, `bloc`, `crapaud` et `canon`
+- **`--motif <nom> <lignes> <colonnes>`** : `planeur`, `clignotant`, `bloc`, `crapaud` et `canon`, placé au milieu d'une grille vide au départ. On peut aussi en poser pendant l'exécution avec les touches 1 à 5 et un clic (voir plus haut).
 - **Les obstacles** ( etat `2`) : une case qui ne vit pas, ne meurt pas et ne bouge jamais, nous la considérons comme une cellule morte. `X` dans le terminal et en rouge dans la fenêtre.
 
 Par exemple :

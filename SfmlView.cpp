@@ -1,7 +1,13 @@
 #include "SfmlView.h"
+#include "Patterns.h"
 
 SfmlView::SfmlView(int gridWidth, int gridHeight, int delayMs)
 {
+    selected = 0;
+    hasRequest = false;
+    requestX = 0;
+    requestY = 0;
+
     //800 pixels largeu max:
     //on choisit la taille des cellules en fonction de la taille de la grille
     int biggestSide = gridWidth;
@@ -44,6 +50,19 @@ bool SfmlView::isOpen() const
     return window.isOpen();
 }
 
+bool SfmlView::popPatternRequest(std::string &name, int &x, int &y)
+{
+    if (!hasRequest)
+    {
+        return false;
+    }
+    name = Patterns::names()[selected];
+    x = requestX;
+    y = requestY;
+    hasRequest = false; // la demande est traitee
+    return true;
+}
+
 void SfmlView::handleEvents()
 {
 #if SFML_VERSION_MAJOR >= 3
@@ -68,6 +87,18 @@ void SfmlView::handleEvents()
             {
                 setDelay(delayMs + 20);
             }
+            else if (key->code >= sf::Keyboard::Key::Num1 && key->code <= sf::Keyboard::Key::Num5)
+            {
+                // touche 1 = motif 0, touche 2 = motif 1...
+                selected = static_cast<int>(key->code) - static_cast<int>(sf::Keyboard::Key::Num1);
+            }
+        }
+        else if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>())
+        {
+            // pixels -> numero de case
+            requestX = click->position.x / cellSize;
+            requestY = click->position.y / cellSize;
+            hasRequest = true;
         }
     }
 #else
@@ -92,6 +123,18 @@ void SfmlView::handleEvents()
             {
                 setDelay(delayMs + 20);
             }
+            else if (event.key.code >= sf::Keyboard::Num1 && event.key.code <= sf::Keyboard::Num5)
+            {
+                // touche 1 = motif 0, touche 2 = motif 1...
+                selected = event.key.code - sf::Keyboard::Num1;
+            }
+        }
+        else if (event.type == sf::Event::MouseButtonPressed)
+        {
+            // pixels -> numero de case
+            requestX = event.mouseButton.x / cellSize;
+            requestY = event.mouseButton.y / cellSize;
+            hasRequest = true;
         }
     }
 #endif

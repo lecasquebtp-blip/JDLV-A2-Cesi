@@ -74,3 +74,24 @@ Grid Patterns::create(const std::string &name, int height, int width, bool toroi
     }
     return grid;
 }
+
+void Patterns::place(Grid &grid, const std::string &name, int x, int y)
+{
+    std::vector<std::string> shape = getShape(name);
+
+    for (int sy = 0; sy < static_cast<int>(shape.size()); sy++)
+    {
+        for (int sx = 0; sx < static_cast<int>(shape[sy].size()); sx++)
+        {
+            int gridX = x + sx;
+            int gridY = y + sy;
+
+            // si le motif depasse de la grille, on ignore les cases en dehors
+            bool inside = (gridX >= 0 && gridX < grid.getWidth() && gridY >= 0 && gridY < grid.getHeight());
+            if (shape[sy][sx] == '1' && inside)
+            {
+                grid.setCellState(gridX, gridY, std::unique_ptr<CellState>(new AliveState()));
+            }
+        }
+    }
+}

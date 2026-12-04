@@ -124,6 +124,18 @@ int runAllTests()
     // Motifs prédéfinis
     Grid block2 = Patterns::create("bloc", 6, 6, false);
     failures += report("motif : le bloc au centre est stable", testGame(block2, block2, 5));
+    // poser un motif a un endroit precis : un bloc en (1, 1) dans une grille vide
+    Grid placed(5, 5);
+    Patterns::place(placed, "bloc", 1, 1);
+    Grid placedExpected = makeGrid({"00000", "01100", "01100", "00000", "00000"});
+    failures += report("motif : bloc pose en (1, 1)", placed.equals(placedExpected));
+
+    // un motif qui depasse de la grille ne doit pas planter
+    Grid edge(3, 3);
+    Patterns::place(edge, "bloc", 2, 2);
+    Grid edgeExpected = makeGrid({"000", "000", "001"});
+    failures += report("motif : bloc au bord, les cases dehors sont ignorees", edge.equals(edgeExpected));
+
     bool unknownRejected = false;
     try
     {

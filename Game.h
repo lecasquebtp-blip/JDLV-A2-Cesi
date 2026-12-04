@@ -24,6 +24,7 @@ private:
     int threadCount; //nombre de threads pour calculer une itération
 
     void output() const;
+    void handlePatternRequest(); // pose le motif demande par l'utilisateur (clic)
     void computeRows(int startY, int endY); // calcule une bande de lignes de nextGrid
 
 public:

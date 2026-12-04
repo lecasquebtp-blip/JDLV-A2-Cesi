@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Patterns.h"
 #include <thread>
 #include <utility>
 #include <vector>
@@ -80,6 +81,10 @@ bool Game::evolueEncore() const
     {
         return false; // si fenetre fermee
     }
+    if (view != nullptr && view->isInteractive())
+    {
+        return iteration < maxIterations; // meme si stable, l'utilisateur peut encore poser des motifs
+    }
     return !stable && iteration < maxIterations;
 }
 
@@ -95,6 +100,22 @@ void Game::output() const
     }
 }
 
+void Game::handlePatternRequest()
+{
+    if (view == nullptr)
+    {
+        return;
+    }
+
+    std::string name;
+    int x = 0;
+    int y = 0;
+    if (view->popPatternRequest(name, x, y))
+    {
+        Patterns::place(grid, name, x, y);
+    }
+}
+
 void Game::run()
 {
     output();
@@ -103,5 +124,6 @@ void Game::run()
     {
         step();
         output();
+        handlePatternRequest();
     }
 }
