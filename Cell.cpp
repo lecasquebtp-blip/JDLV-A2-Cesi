@@ -19,6 +19,11 @@ bool Cell::isAlive() const
     return state->isAlive();
 }
 
+bool Cell::isObstacle() const
+{
+    return state->isObstacle();
+}
+
 const CellState &Cell::getState() const
 {
     return *state;

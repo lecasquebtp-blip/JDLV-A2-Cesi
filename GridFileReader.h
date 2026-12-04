@@ -8,7 +8,7 @@
 class GridFileReader
 {
 public:
-    Grid read(const std::string &path) const;
+    Grid read(const std::string &path, bool toroidal = false) const;
 };
 
 #endif

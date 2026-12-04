@@ -1,8 +1,11 @@
 #include "Game.h"
+#include <thread>
 #include <utility>
+#include <vector>
 
-Game::Game(Grid startGrid, std::unique_ptr<Rule> rule, int maxIterations): grid(std::move(startGrid)), nextGrid(grid.getWidth(), grid.getHeight()), rule(std::move(rule))
+Game::Game(Grid startGrid, std::unique_ptr<Rule> rule, int maxIterations): grid(std::move(startGrid)), nextGrid(grid.getWidth(), grid.getHeight(), grid.isToroidal()), rule(std::move(rule))
 {
+    this->threadCount = 1;
     this->view = nullptr;
     this->writer = nullptr;
     this->iteration = 0;
@@ -10,17 +13,63 @@ Game::Game(Grid startGrid, std::unique_ptr<Rule> rule, int maxIterations): grid(
     this->stable = false;
 }
 
-void Game::step()
+void Game::setThreadCount(int count)
 {
-    for (int y = 0; y < grid.getHeight(); y++)
+    if (count < 1)
+    {
+        count = 1;
+    }
+    threadCount = count;
+}
+
+void Game::computeRows(int startY, int endY)
+{
+    for (int y = startY; y < endY; y++)
     {
         for (int x = 0; x < grid.getWidth(); x++)
         {
             nextGrid.setCellState(x, y, rule->nextState(grid, x, y));
         }
     }
+}
 
-    stable = grid.equals(nextGrid); // grilles identiques : plus rien ne bouge
+void Game::step()
+{
+    int height = grid.getHeight();
+    int count = threadCount;
+    if (count > height)
+    {
+        count = height; // pas plus de threads que de lignes
+    }
+
+    if (count <= 1)
+    {
+        computeRows(0, height);
+    }
+    else
+    {
+        // on coupe la grille en bandes de lignes, un thread par bande
+        std::vector<std::thread> threads;
+        int rowsPerThread = height / count;
+        int rest = height % count; // les premiers threads prennent une ligne de plus
+        int startY = 0;
+        for (int i = 0; i < count; i++)
+        {
+            int endY = startY + rowsPerThread;
+            if (i < rest)
+            {
+                endY++;
+            }
+            threads.push_back(std::thread(&Game::computeRows, this, startY, endY));
+            startY = endY;
+        }
+        for (std::thread &t : threads)
+        {
+            t.join(); // on attend que tous aient fini avant de continuer
+        }
+    }
+
+    stable = grid.equals(nextGrid); // grilles identiques: plus rien ne bouge
     std::swap(grid, nextGrid); // on remplace la grille actuelle par celle de la génération suivante
     iteration++;
 }

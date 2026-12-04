@@ -23,7 +23,11 @@ SfmlView::SfmlView(int gridWidth, int gridHeight, int delayMs)
 
     unsigned int windowWidth = static_cast<unsigned int>(gridWidth * cellSize);
     unsigned int windowHeight = static_cast<unsigned int>(gridHeight * cellSize);
+#if SFML_VERSION_MAJOR >= 3
+    window.create(sf::VideoMode({windowWidth, windowHeight}), "jeu de la vie ");
+#else
     window.create(sf::VideoMode(windowWidth, windowHeight), "jeu de la vie ");
+#endif
 }
 
 void SfmlView::setDelay(int ms)
@@ -42,6 +46,31 @@ bool SfmlView::isOpen() const
 
 void SfmlView::handleEvents()
 {
+#if SFML_VERSION_MAJOR >= 3
+    // SFML 3 : pollEvent renvoie un optional, vide s'il n'y a plus d'evenement
+    while (const std::optional<sf::Event> event = window.pollEvent())
+    {
+        if (event->is<sf::Event::Closed>())
+        {
+            window.close();
+        }
+        else if (const auto *key = event->getIf<sf::Event::KeyPressed>())
+        {
+            if (key->code == sf::Keyboard::Key::Escape)
+            {
+                window.close();
+            }
+            else if (key->code == sf::Keyboard::Key::Up)
+            {
+                setDelay(delayMs - 20);
+            }
+            else if (key->code == sf::Keyboard::Key::Down)
+            {
+                setDelay(delayMs + 20);
+            }
+        }
+    }
+#else
     sf::Event event;
     while (window.pollEvent(event))
     {
@@ -65,6 +94,7 @@ void SfmlView::handleEvents()
             }
         }
     }
+#endif
 }
 
 void SfmlView::render(const Grid &grid)
@@ -83,9 +113,19 @@ void SfmlView::render(const Grid &grid)
     {
         for (int x = 0; x < grid.getWidth(); x++)
         {
-            if (grid.getCell(x, y).isAlive())
+            bool alive = grid.getCell(x, y).isAlive();
+            bool obstacle = grid.getCell(x, y).isObstacle();
+            if (alive || obstacle)
             {
-                square.setPosition(static_cast<float>(x * cellSize), static_cast<float>(y * cellSize));
+                if (obstacle)
+                {
+                    square.setFillColor(sf::Color(200, 60, 60)); // obstacle : rouge
+                }
+                else
+                {
+                    square.setFillColor(sf::Color::White); // cellule vivante : blanc
+                }
+                square.setPosition(sf::Vector2f(static_cast<float>(x * cellSize), static_cast<float>(y * cellSize)));
                 window.draw(square);
             }
         }

@@ -24,7 +24,7 @@ void GridFileWriter::write(const Grid &grid, int iteration) const
         throw std::runtime_error("Impossible d'ecrire le fichier : " + fileName);
     }
 
-    // on refait le meme format que le fichier d'entrée
+    // on fait le bon format de sortie
     file << grid.getHeight() << " " << grid.getWidth() << "\n";
     for (int y = 0; y < grid.getHeight(); y++)
     {

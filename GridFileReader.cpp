@@ -1,9 +1,10 @@
 #include "GridFileReader.h"
 #include "AliveState.h"
+#include "ObstacleState.h"
 #include <fstream>
 #include <stdexcept>
 
-Grid GridFileReader::read(const std::string &path) const
+Grid GridFileReader::read(const std::string &path, bool toroidal) const
 {
     std::ifstream file(path);
     if (!file.is_open())
@@ -22,7 +23,7 @@ Grid GridFileReader::read(const std::string &path) const
     }
 
     //Grid attend (largeur, hauteur) donc colonnes puis lignes
-    Grid grid(width, height);
+    Grid grid(width, height, toroidal);
 
     // Matrice
     for (int y = 0; y < height; y++)
@@ -30,14 +31,18 @@ Grid GridFileReader::read(const std::string &path) const
         for (int x = 0; x < width; x++)
         {
             int value = 0;
-            if (!(file >> value) || (value != 0 && value != 1))
+            if (!(file >> value) || value < 0 || value > 2)
             {
-                throw std::runtime_error("La matrice doit contenir uniquement des 0 et des 1, avec la bonne taille");
+                throw std::runtime_error("La matrice doit contenir uniquement des 0, 1 (vivante) ou 2 (obstacle), avec la bonne taille");
             }
 
             if (value == 1)
             {
                 grid.setCellState(x, y, std::unique_ptr<CellState>(new AliveState()));
+            }
+            else if (value == 2)
+            {
+                grid.setCellState(x, y, std::unique_ptr<CellState>(new ObstacleState()));
             }
             // si value == 0, la cellule est deja morte donc rien a faire
         }

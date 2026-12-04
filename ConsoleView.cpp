@@ -11,6 +11,10 @@ void ConsoleView::render(const Grid &grid)
             {
                 std::cout << '#';
             }
+            else if (grid.getCell(x, y).isObstacle())
+            {
+                std::cout << 'X';
+            }
             else
             {
                 std::cout << '.';

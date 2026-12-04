@@ -21,12 +21,16 @@ private:
     int maxIterations; // nombre d'itérations max
     bool stable; // vrai si grille ne bouge plus, sinon faux
 
+    int threadCount; //nombre de threads pour calculer une itération
+
     void output() const;
+    void computeRows(int startY, int endY); // calcule une bande de lignes de nextGrid
 
 public:
     Game(Grid startGrid, std::unique_ptr<Rule> rule, int maxIterations);
     void setView(View *newView) { view = newView; }
     void setWriter(GridFileWriter *newWriter) { writer = newWriter; }
+    void setThreadCount(int count);
 
     void step(); // calcul d'une itération
     bool evolueEncore() const; // ca evolue encore ?

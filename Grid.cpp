@@ -1,10 +1,11 @@
 #include "Grid.h"
 #include <stdexcept>
 
-Grid::Grid(int width, int height)
+Grid::Grid(int width, int height, bool toroidal)
 {
     this->width = width;
     this->height = height;
+    this->toroidal = toroidal;
     cells.resize(height);
 
     for (int y = 0; y < height; y++)
@@ -46,14 +47,24 @@ int Grid::countAliveNeighbors(int x, int y) const
     {
         for (int nx = x - 1; nx <= x + 1; nx++)
         {
-            bool isSelf = (nx == x && ny == y); // la cellule elle-même n'est pas sa voisine
-
-            if (!isSelf && isInBounds(nx, ny))
+            bool isSelf = (nx == x && ny == y);
+            if (isSelf)
             {
-                if (cells[ny][nx].isAlive())
-                {
-                    count++;
-                }
+                continue;
+            }
+
+            int cx = nx;
+            int cy = ny;
+            if (toroidal)
+            {
+                // on "ressort" de l'autre côté -1 devient width-1
+                cx = (nx + width) % width;
+                cy = (ny + height) % height;
+            }
+
+            if (isInBounds(cx, cy) && cells[cy][cx].isAlive())
+            {
+                count++;
             }
         }
     }
@@ -72,7 +83,9 @@ bool Grid::equals(const Grid &other) const
     {
         for (int x = 0; x < width; x++)
         {
-            if (cells[y][x].isAlive() != other.cells[y][x].isAlive())
+            bool sameLife = (cells[y][x].isAlive() == other.cells[y][x].isAlive());
+            bool sameObstacle = (cells[y][x].isObstacle() == other.cells[y][x].isObstacle());
+            if (!sameLife || !sameObstacle)
             {
                 return false;
             }

@@ -1,6 +1,7 @@
 #ifndef SFMLVIEW_H
 #define SFMLVIEW_H
 
+#include <optional>
 #include <SFML/Graphics.hpp>
 #include "View.h"
 

@@ -1,0 +1,7 @@
+.idea/
+cmake-build-*/
+*_out/
+
+main
+main-debug
+*.bak

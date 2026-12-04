@@ -11,9 +11,10 @@ private:
 
 public:
     Cell(); // cellule morte de base
-    explicit Cell(bool alive); // true : vivante / false : morte
+    explicit Cell(bool alive); // true : vivante false : morte
 
     bool isAlive() const;
+    bool isObstacle() const;
     const CellState &getState() const;
     void setState(std::unique_ptr<CellState> newState);
 };
