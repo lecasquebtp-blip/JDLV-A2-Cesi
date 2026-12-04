@@ -39,30 +39,27 @@ void Grid::setCellState(int x, int y, std::unique_ptr<CellState> state)
     cells[y][x].setState(std::move(state));
 }
 
+bool Grid::isAliveAt(int x, int y) const
+{
+    if (toroidal)
+    {
+        // on "ressort" de l'autre côté : -1 devient width-1
+        x = (x + width) % width;
+        y = (y + height) % height;
+    }
+    return isInBounds(x, y) && cells[y][x].isAlive();
+}
+
 int Grid::countAliveNeighbors(int x, int y) const
 {
     int count = 0;
 
-    for (int ny = y - 1; ny <= y + 1; ny++)
+    for (int dy = -1; dy <= 1; dy++)
     {
-        for (int nx = x - 1; nx <= x + 1; nx++)
+        for (int dx = -1; dx <= 1; dx++)
         {
-            bool isSelf = (nx == x && ny == y);
-            if (isSelf)
-            {
-                continue;
-            }
-
-            int cx = nx;
-            int cy = ny;
-            if (toroidal)
-            {
-                // on "ressort" de l'autre côté -1 devient width-1
-                cx = (nx + width) % width;
-                cy = (ny + height) % height;
-            }
-
-            if (isInBounds(cx, cy) && cells[cy][cx].isAlive())
+            bool isSelf = (dx == 0 && dy == 0); // la cellule elle-même n'est pas sa voisine
+            if (!isSelf && isAliveAt(x + dx, y + dy))
             {
                 count++;
             }
@@ -83,9 +80,7 @@ bool Grid::equals(const Grid &other) const
     {
         for (int x = 0; x < width; x++)
         {
-            bool sameLife = (cells[y][x].isAlive() == other.cells[y][x].isAlive());
-            bool sameObstacle = (cells[y][x].isObstacle() == other.cells[y][x].isObstacle());
-            if (!sameLife || !sameObstacle)
+            if (!cells[y][x].equals(other.cells[y][x]))
             {
                 return false;
             }

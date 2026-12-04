@@ -38,7 +38,7 @@ Quelques exemples :
 ./main exemples/obstacles.txt graphique 50 200 # avec des obstacles
 ```
 
-Dans la fenêtre : **Fleche du haut** pour aller plus vite, **Fleche du bas** pour ralentir, **Échap** pour quitter. Les touches **1 à 5** choisissent un motif (planeur, clignotant, bloc, crapaud, canon) et un **clic gauche** le pose sur la grille, à l'endroit cliqué. À la fin, la dernière grille reste affichée jusqu'à ce qu'on ferme la fenêtre.
+Dans la fenêtre : les **flèches** déplacent un petit carré jaune (le curseur), les touches **1 à 5** posent un motif (planeur, clignotant, bloc, crapaud, canon) à l'endroit du curseur, **Z** accélère, **S** ralentit et **Échap** quitte. À la fin, la dernière grille reste affichée jusqu'à ce qu'on ferme la fenêtre.
 
 Pour pouvoir poser des motifs longtemps, il vaut mieux mettre un grand nombre de tours (par exemple `./main exemples/clignotant.txt graphique 100000 100`). En mode fenêtre, la simulation ne s'arrête pas quand la grille est stable, pour qu'on puisse encore ajouter des motifs.
 
@@ -55,9 +55,9 @@ Pour pouvoir poser des motifs longtemps, il vaut mieux mettre un grand nombre de
 0 0 0 0 0 0 0
 ```
 
-La première ligne donne le nombre de **lignes** puis de **colonnes**. Ensuite, chaque case vaut `0` (morte), `1` (vivante) ou `2` (obstacle).
+La première ligne donne le nombre de **lignes** puis de **colonnes**. Ensuite, chaque case vaut `0` (morte), `1` (vivante), `2` (obstacle mort) ou `3` (obstacle vivant).
 
-Des exemples sont dans `exemples/` : `planeur.txt`, `clignotant.txt`, `bloc.txt` et `obstacles.txt`.
+Des exemples sont dans `exemples/` : `planeur.txt`, `clignotant.txt`, `bloc.txt`, `obstacles.txt` et `obstacles_vivants.txt`.
 
 ## Les bonus
 
@@ -65,8 +65,8 @@ Nous avons suivis les bonus suivants :
 
 - **`--torique`** : les bords de la grille se rejoignent
 - **`--threads <n>`** : le calcul de chaque tour est réparti sur `n` threads
-- **`--motif <nom> <lignes> <colonnes>`** : `planeur`, `clignotant`, `bloc`, `crapaud` et `canon`, placé au milieu d'une grille vide au départ. On peut aussi en poser pendant l'exécution avec les touches 1 à 5 et un clic (voir plus haut).
-- **Les obstacles** ( etat `2`) : une case qui ne vit pas, ne meurt pas et ne bouge jamais, nous la considérons comme une cellule morte. `X` dans le terminal et en rouge dans la fenêtre.
+- **`--motif <nom> <lignes> <colonnes>`** : `planeur`, `clignotant`, `bloc`, `crapaud` et `canon`, placé au milieu d'une grille vide au départ. On peut aussi en poser pendant l'exécution avec les touches 1 à 5 (voir plus haut).
+- **Les obstacles** (états `2` et `3`) : une case qui ne change jamais. Elle peut être morte (`2`) ou vivante (`3`) : dans les deux cas elle garde son état, mais une obstacle vivante compte comme voisine vivante pour les cellules autour. `X` (morte) et `O` (vivante) dans le terminal, rouge foncé et rouge clair dans la fenêtre.
 
 Par exemple :
 
@@ -94,8 +94,17 @@ Par exemple :
 | `View`, `ConsoleView`, `SfmlView` | l'affichage (terminal ou fenêtre) |
 | `GridFileReader`, `GridFileWriter` | lire le fichier de départ et écrire les résultats |
 | `Patterns` | les motifs prêts à l'emploi |
+| `CommandLine` | lit et vérifie les arguments (struct `Options`) |
 | `Tests` | les tests unitaires |
-| `main.cpp` | lit les arguments et lance le tout |
+| `main.cpp` | crée la partie à partir des options et la lance |
+
+### Pour les développeurs
+
+- **Nouvel état de cellule** : une classe qui hérite de `CellState` (`isAlive`, `toChar`, éventuellement `isObstacle`), puis on l'utilise dans la `Rule` ou dans `GridFileReader`.
+- **Nouvelle règle** : une classe qui hérite de `Rule` et renvoie le prochain état d'une cellule ; on la donne à `Game` à la place de `ConwayRule`.
+- **Nouvel affichage** : une classe qui hérite de `View` (`render`, `isOpen`, et si besoin `isInteractive` / `popPatternRequest`) ; on la branche avec `game.setView(&view)`.
+- **Tests** : on ajoute un cas dans `Tests.cpp` avec `makeGrid` (`1` vivante, `2` obstacle mort, `3` obstacle vivant) et `testGame`.
+- **Compilation** : `make` utilise `clang++ -std=c++17 -Wmost -Werror` ; sans SFML, on enlève `-DWITH_SFML` et `SfmlView.cpp`, et le mode graphique est refusé avec un message.
 
 ## Conception
 

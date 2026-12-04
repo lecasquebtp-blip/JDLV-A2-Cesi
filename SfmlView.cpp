@@ -1,4 +1,5 @@
 #include "SfmlView.h"
+#include <algorithm>
 #include "Patterns.h"
 
 SfmlView::SfmlView(int gridWidth, int gridHeight, int delayMs)
@@ -7,32 +8,45 @@ SfmlView::SfmlView(int gridWidth, int gridHeight, int delayMs)
     hasRequest = false;
     requestX = 0;
     requestY = 0;
+    columns = gridWidth;
+    rows = gridHeight;
+    cursorX = gridWidth / 2; // le curseur commence au milieu
+    cursorY = gridHeight / 2;
 
-    //800 pixels largeu max:
-    //on choisit la taille des cellules en fonction de la taille de la grille
+    setDelay(delayMs);
+    cellSize = chooseCellSize(gridWidth, gridHeight);
+    createWindow(gridWidth, gridHeight);
+}
+
+int SfmlView::chooseCellSize(int gridWidth, int gridHeight) const
+{
+    // 800 pixels max : on choisit la taille des cellules en fonction de la taille de la grille
     int biggestSide = gridWidth;
     if (gridHeight > biggestSide)
     {
         biggestSide = gridHeight;
     }
-    cellSize = 800 / biggestSide;
-    if (cellSize < 2)
-    {
-        cellSize = 2;
-    }
-    if (cellSize > 20)
-    {
-        cellSize = 20;
-    }
 
-    setDelay(delayMs);
+    int size = 800 / biggestSide;
+    if (size < 2)
+    {
+        return 2;
+    }
+    if (size > 20)
+    {
+        return 20;
+    }
+    return size;
+}
 
+void SfmlView::createWindow(int gridWidth, int gridHeight)
+{
     unsigned int windowWidth = static_cast<unsigned int>(gridWidth * cellSize);
     unsigned int windowHeight = static_cast<unsigned int>(gridHeight * cellSize);
 #if SFML_VERSION_MAJOR >= 3
-    window.create(sf::VideoMode({windowWidth, windowHeight}), "jeu de la vie ");
+    window.create(sf::VideoMode({windowWidth, windowHeight}), "jeu de la vie");
 #else
-    window.create(sf::VideoMode(windowWidth, windowHeight), "jeu de la vie ");
+    window.create(sf::VideoMode(windowWidth, windowHeight), "jeu de la vie");
 #endif
 }
 
@@ -63,9 +77,64 @@ bool SfmlView::popPatternRequest(std::string &name, int &x, int &y)
     return true;
 }
 
+void SfmlView::requestPattern(int index)
+{
+    if (index >= static_cast<int>(Patterns::names().size()))
+    {
+        return; // pas de motif pour cette touche
+    }
+    selected = index;
+    requestX = cursorX;
+    requestY = cursorY;
+    hasRequest = true;
+}
+
+void SfmlView::moveCursor(int dx, int dy)
+{
+    cursorX = std::min(std::max(cursorX + dx, 0), columns - 1);
+    cursorY = std::min(std::max(cursorY + dy, 0), rows - 1);
+}
+
+void SfmlView::handleKey(sf::Keyboard::Key key)
+{
+    if (key == sf::Keyboard::Key::Escape)
+    {
+        window.close();
+    }
+    else if (key == sf::Keyboard::Key::Up || key == sf::Keyboard::Key::Down)
+    {
+        moveCursor(0, key == sf::Keyboard::Key::Up ? -1 : 1);
+    }
+    else if (key == sf::Keyboard::Key::Left || key == sf::Keyboard::Key::Right)
+    {
+        moveCursor(key == sf::Keyboard::Key::Left ? -1 : 1, 0);
+    }
+    else if (key == sf::Keyboard::Key::Z) // Z = accelerer
+    {
+        setDelay(delayMs - 20);
+    }
+    else if (key == sf::Keyboard::Key::S) // S = ralentir
+    {
+        setDelay(delayMs + 20);
+    }
+    else if (key >= sf::Keyboard::Key::Num1 && key <= sf::Keyboard::Key::Num5)
+    {
+        // touche 1 = motif 0, touche 2 = motif 1...
+        requestPattern(static_cast<int>(key) - static_cast<int>(sf::Keyboard::Key::Num1));
+    }
+}
+
+#if SFML_VERSION_MAJOR >= 3
+// numero du motif d'apres la touche physique (marche aussi en AZERTY), -1 si ce n'est pas une touche de motif
+int SfmlView::patternIndexOf(sf::Keyboard::Scancode scancode) const
+{
+    int first = static_cast<int>(sf::Keyboard::Scancode::Num1);
+    int index = static_cast<int>(scancode) - first;
+    return (index >= 0 && index < 5) ? index : -1;
+}
+
 void SfmlView::handleEvents()
 {
-#if SFML_VERSION_MAJOR >= 3
     // SFML 3 : pollEvent renvoie un optional, vide s'il n'y a plus d'evenement
     while (const std::optional<sf::Event> event = window.pollEvent())
     {
@@ -75,33 +144,21 @@ void SfmlView::handleEvents()
         }
         else if (const auto *key = event->getIf<sf::Event::KeyPressed>())
         {
-            if (key->code == sf::Keyboard::Key::Escape)
+            int index = patternIndexOf(key->scancode);
+            if (index >= 0)
             {
-                window.close();
+                requestPattern(index);
             }
-            else if (key->code == sf::Keyboard::Key::Up)
+            else
             {
-                setDelay(delayMs - 20);
+                handleKey(key->code);
             }
-            else if (key->code == sf::Keyboard::Key::Down)
-            {
-                setDelay(delayMs + 20);
-            }
-            else if (key->code >= sf::Keyboard::Key::Num1 && key->code <= sf::Keyboard::Key::Num5)
-            {
-                // touche 1 = motif 0, touche 2 = motif 1...
-                selected = static_cast<int>(key->code) - static_cast<int>(sf::Keyboard::Key::Num1);
-            }
-        }
-        else if (const auto *click = event->getIf<sf::Event::MouseButtonPressed>())
-        {
-            // pixels -> numero de case
-            requestX = click->position.x / cellSize;
-            requestY = click->position.y / cellSize;
-            hasRequest = true;
         }
     }
+}
 #else
+void SfmlView::handleEvents()
+{
     sf::Event event;
     while (window.pollEvent(event))
     {
@@ -111,33 +168,53 @@ void SfmlView::handleEvents()
         }
         else if (event.type == sf::Event::KeyPressed)
         {
-            if (event.key.code == sf::Keyboard::Escape)
-            {
-                window.close();
-            }
-            else if (event.key.code == sf::Keyboard::Up)
-            {
-                setDelay(delayMs - 20);
-            }
-            else if (event.key.code == sf::Keyboard::Down)
-            {
-                setDelay(delayMs + 20);
-            }
-            else if (event.key.code >= sf::Keyboard::Num1 && event.key.code <= sf::Keyboard::Num5)
-            {
-                // touche 1 = motif 0, touche 2 = motif 1...
-                selected = event.key.code - sf::Keyboard::Num1;
-            }
-        }
-        else if (event.type == sf::Event::MouseButtonPressed)
-        {
-            // pixels -> numero de case
-            requestX = event.mouseButton.x / cellSize;
-            requestY = event.mouseButton.y / cellSize;
-            hasRequest = true;
+            handleKey(event.key.code);
         }
     }
+}
 #endif
+
+sf::Color SfmlView::colorOf(const Cell &cell) const
+{
+    if (cell.isObstacle() && cell.isAlive())
+    {
+        return sf::Color(255, 90, 90); // obstacle vivant : rouge clair
+    }
+    if (cell.isObstacle())
+    {
+        return sf::Color(130, 40, 40); // obstacle mort : rouge sombre
+    }
+    return sf::Color::White; // cellule vivante
+}
+
+void SfmlView::drawGrid(const Grid &grid)
+{
+    sf::RectangleShape square(sf::Vector2f(cellSize - 1.0f, cellSize - 1.0f));
+
+    for (int y = 0; y < grid.getHeight(); y++)
+    {
+        for (int x = 0; x < grid.getWidth(); x++)
+        {
+            const Cell &cell = grid.getCell(x, y);
+            if (cell.isAlive() || cell.isObstacle()) // les cellules mortes restent noires
+            {
+                square.setFillColor(colorOf(cell));
+                square.setPosition(sf::Vector2f(static_cast<float>(x * cellSize), static_cast<float>(y * cellSize)));
+                window.draw(square);
+            }
+        }
+    }
+}
+
+// petit carre jaune vide : c'est la case ou le motif sera pose
+void SfmlView::drawCursor()
+{
+    sf::RectangleShape frame(sf::Vector2f(cellSize - 2.0f, cellSize - 2.0f));
+    frame.setFillColor(sf::Color::Transparent);
+    frame.setOutlineColor(sf::Color::Yellow);
+    frame.setOutlineThickness(1.0f);
+    frame.setPosition(sf::Vector2f(static_cast<float>(cursorX * cellSize + 1), static_cast<float>(cursorY * cellSize + 1)));
+    window.draw(frame);
 }
 
 void SfmlView::render(const Grid &grid)
@@ -149,31 +226,8 @@ void SfmlView::render(const Grid &grid)
     }
 
     window.clear(sf::Color::Black);
-    sf::RectangleShape square(sf::Vector2f(cellSize - 1.0f, cellSize - 1.0f));
-    square.setFillColor(sf::Color::White);
-
-    for (int y = 0; y < grid.getHeight(); y++)
-    {
-        for (int x = 0; x < grid.getWidth(); x++)
-        {
-            bool alive = grid.getCell(x, y).isAlive();
-            bool obstacle = grid.getCell(x, y).isObstacle();
-            if (alive || obstacle)
-            {
-                if (obstacle)
-                {
-                    square.setFillColor(sf::Color(200, 60, 60)); // obstacle : rouge
-                }
-                else
-                {
-                    square.setFillColor(sf::Color::White); // cellule vivante : blanc
-                }
-                square.setPosition(sf::Vector2f(static_cast<float>(x * cellSize), static_cast<float>(y * cellSize)));
-                window.draw(square);
-            }
-        }
-    }
-
+    drawGrid(grid);
+    drawCursor();
     window.display();
     sf::sleep(sf::milliseconds(delayMs)); // pause entre deux itérations
 }

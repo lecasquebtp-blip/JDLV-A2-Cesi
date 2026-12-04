@@ -7,7 +7,8 @@ std::unique_ptr<CellState> ConwayRule::nextState(const Grid &grid, int x, int y)
 {
     if (grid.getCell(x, y).isObstacle())
     {
-        return std::unique_ptr<CellState>(new ObstacleState()); // un obstacle ne change jamais
+        // un obstacle ne change jamais : on garde son etat (vivant ou mort)
+        return std::unique_ptr<CellState>(new ObstacleState(grid.getCell(x, y).isAlive()));
     }
 
     bool isAlive = grid.getCell(x, y).isAlive();

@@ -26,6 +26,8 @@ private:
     void output() const;
     void handlePatternRequest(); // pose le motif demande par l'utilisateur (clic)
     void computeRows(int startY, int endY); // calcule une bande de lignes de nextGrid
+    void computeWithThreads(int count); // repartit les lignes sur count threads
+    void computeNextGrid(); // remplit nextGrid (avec ou sans threads)
 
 public:
     Game(Grid startGrid, std::unique_ptr<Rule> rule, int maxIterations);

@@ -24,6 +24,13 @@ bool Cell::isObstacle() const
     return state->isObstacle();
 }
 
+bool Cell::equals(const Cell &other) const
+{
+    bool sameLife = (isAlive() == other.isAlive());
+    bool sameObstacle = (isObstacle() == other.isObstacle());
+    return sameLife && sameObstacle;
+}
+
 const CellState &Cell::getState() const
 {
     return *state;

@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Patterns.h"
+#include <algorithm>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -34,41 +35,47 @@ void Game::computeRows(int startY, int endY)
     }
 }
 
-void Game::step()
+void Game::computeWithThreads(int count)
 {
-    int height = grid.getHeight();
-    int count = threadCount;
-    if (count > height)
+    // on coupe la grille en bandes de lignes, un thread par bande
+    std::vector<std::thread> threads;
+    int rowsPerThread = grid.getHeight() / count;
+    int rest = grid.getHeight() % count; // les premiers threads prennent une ligne de plus
+    int startY = 0;
+
+    for (int i = 0; i < count; i++)
     {
-        count = height; // pas plus de threads que de lignes
+        int endY = startY + rowsPerThread;
+        if (i < rest)
+        {
+            endY++;
+        }
+        threads.push_back(std::thread(&Game::computeRows, this, startY, endY));
+        startY = endY;
     }
 
+    for (std::thread &t : threads)
+    {
+        t.join(); // on attend que tous aient fini avant de continuer
+    }
+}
+
+void Game::computeNextGrid()
+{
+    int count = std::min(threadCount, grid.getHeight()); // pas plus de threads que de lignes
     if (count <= 1)
     {
-        computeRows(0, height);
+        computeRows(0, grid.getHeight());
     }
     else
     {
-        // on coupe la grille en bandes de lignes, un thread par bande
-        std::vector<std::thread> threads;
-        int rowsPerThread = height / count;
-        int rest = height % count; // les premiers threads prennent une ligne de plus
-        int startY = 0;
-        for (int i = 0; i < count; i++)
-        {
-            int endY = startY + rowsPerThread;
-            if (i < rest)
-            {
-                endY++;
-            }
-            threads.push_back(std::thread(&Game::computeRows, this, startY, endY));
-            startY = endY;
-        }
-        for (std::thread &t : threads)
-        {
-            t.join(); // on attend que tous aient fini avant de continuer
-        }
+        computeWithThreads(count);
     }
+}
+
+void Game::step()
+{
+    computeNextGrid();
 
     stable = grid.equals(nextGrid); // grilles identiques: plus rien ne bouge
     std::swap(grid, nextGrid); // on remplace la grille actuelle par celle de la génération suivante

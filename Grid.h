@@ -16,6 +16,7 @@ private:
     std::vector<std::vector<Cell>> cells; // cells[y][x]: ligne y, colonne x
 
     bool isInBounds(int x, int y) const; // position dans la grille ??
+    bool isAliveAt(int x, int y) const; // cellule vivante en (x, y) ? gere aussi le mode torique
 
 public:
     Grid(int width, int height, bool toroidal = false); // grille avec toutes les cellules mortes

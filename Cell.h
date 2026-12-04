@@ -15,6 +15,7 @@ public:
 
     bool isAlive() const;
     bool isObstacle() const;
+    bool equals(const Cell &other) const; // meme etat (vivante ou non, obstacle ou non)
     const CellState &getState() const;
     void setState(std::unique_ptr<CellState> newState);
 };
